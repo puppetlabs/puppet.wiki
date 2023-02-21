@@ -1,5 +1,3 @@
-# Puppet 8 Compatibility
-
 We recently announced our plans for [Puppet 8](https://groups.google.com/g/puppet-dev/c/0ObKV0cpLDY) and this document describes steps you can take to prepare. The first section describes possible compatibility issues with Ruby 3.2, while the second describes issues with Puppet 8..
 
 ## Ruby 3.2 Compatibility

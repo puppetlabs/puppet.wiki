@@ -1,0 +1,178 @@
+# Puppet 8 Compatibility
+
+We recently announced our plans for [Puppet 8](https://groups.google.com/g/puppet-dev/c/0ObKV0cpLDY) and this document describes steps you can take to prepare. The first section describes possible compatibility issues with Ruby 3.2, while the second describes issues with Puppet 8..
+
+## Ruby 3.2 Compatibility
+
+To verify your code is Ruby 3.2 compatible, run tests locally against Ruby 3.2:
+
+```
+rbenv install 3.2.0
+rbenv shell 3.2.0
+rm Gemfile.lock
+bundle
+bundle exec rake spec
+```
+
+And add it to your Github Action test matrix. For example, Puppet did this for [Ubuntu 22.04](https://github.com/puppetlabs/puppet/blob/6dc216f7213d1d9104f858b71dc28b61500c7a6f/.github/workflows/rspec_tests.yaml#L21) and [Windows](https://github.com/puppetlabs/puppet/blob/6dc216f7213d1d9104f858b71dc28b61500c7a6f/.github/workflows/rspec_tests.yaml#L26).
+
+Here are common "gotchas" you may run into during this process:
+
+### Explicit distinction between positional vs named args
+
+Changes to the way keyword and positional arguments are handled in ruby 3 are extensively documented in this post: https://www.ruby-lang.org/en/news/2019/12/12/separation-of-positional-and-keyword-arguments-in-ruby-3-0/ 
+
+Note that this will happen at run time (not when the code is loaded). Errors will usually be "wrong number of arguments".
+
+Example commit: https://github.com/puppetlabs/bolt/commit/acda807a1c0c00f8221ebad8c7acd446dda8ae4f
+
+### Psych compatibility
+
+Broadly the psych library support for parsing has included several breaking changes. Some common ones:
+
+Legacy functions used to determine psych version: https://github.com/puppetlabs/bolt/pull/3093/commits/d43a071894fcb88267cb2116e7d3486d7af5acd9
+
+`YAML#safe_load` positional vs named arguments:
+https://github.com/puppetlabs/bolt/pull/3093/commits/e04a399c3324da506a0df4367a1b56938e89863a
+
+### {File,Dir}.exists? removed
+
+These are now standardized to `exist?`. 
+
+https://www.ruby-lang.org/en/news/2022/12/25/ruby-3-2-0-released/
+
+Example commit: https://github.com/puppetlabs/puppet/commit/a94db64910381add4428a7654d867ad023d27844
+
+### Struct::{Passwd,Group} removed
+
+These are now standardized as `Etc::Passwd` and `Etc::Group` respectively.
+
+Example commit: https://github.com/puppetlabs/puppet/commit/dd3df54c190cf017f62c9292ccb3cc5cb21230f1
+
+### Taint feature removed
+
+The `Kernel#taint` and `Kernel#untaint` methods were removed.
+
+https://bugs.ruby-lang.org/issues/16131
+
+Versions of the `fast-gettext` gem prior to `2.1` call `Kernel#untaint` and therefore won't run on Ruby 3.2 This also affects modules that depend on the gem directly or transitively through `gettext-setup` or `r10k`. You'll want to update to `fast-gettext 2.1` or later.
+
+Example commits:
+https://github.com/puppetlabs/r10k/commit/cb0a34638f72e0a96c0f2e322d084fb9b1cead14
+https://github.com/puppetlabs/gettext-setup-gem/commit/f4b292c51d2c72e76515f3b81d5ebd379a2bbda8
+
+### ERB now requires keyword arguments
+
+Passing positional arguments to `ERB.new` is no longer allowed, so you'll have to change:
+
+```diff
+-ERB.new(content, 0, '-')
++ERB.new(content, trim_mode: '-')
+```
+
+### RSpec 3.12.2 or later
+
+Earlier versions of rspec-mocks incorrectly verified expectations when passing positional arguments to a method that accepted keyword arguments and vice-versa. Use rspec-* 3.12.2 or later when testing against Ruby 3.2.
+
+### OpenSSL 3 Compatibility
+
+Puppet 8 vendors OpenSSL 3. To verify your code works as expected, we recommend testing against `ubuntu-22.04` in your github action, since the OS ships with OpenSSL 3. The `windows` github runner for ruby 3.2 also ships with OpenSSL 3:
+
+## Module Compatibility
+
+If you have a puppet module, then you will want to follow this process to verify it will run on Puppet 8:
+
+1. Update `metadata.json` to allow puppet 8.0, for example `"version_requirement": ">= 6.0.0 < 9.0.0"`
+1. Run `pdk update` to update the module's templates. You'll need to use template versions later than 2.6.0 to [remove the dependency on `puppet-module-gems`](https://github.com/puppetlabs/pdk-templates/commit/d0490b9cd9e5fcc665941aaa73c7fdcc7d290bd3).
+1. Run unit tests against puppet 8 gem, either from a local checkout or github:
+   ```
+   export PUPPET_GEM_VERSION=https://github.com/puppetlabs/puppet#main
+   rm Gemfile.lock
+   bundle install
+   bundle exec rake spec
+   ```
+1. Run acceptance tests against nightly puppet-agent packages (the latter is coming soon). Alternatively, test against the last passing puppet-agent build, if you have access to that.
+
+Here is a list of issues your module may run into during this process and steps to remediate.
+
+### Legacy Facts
+
+By default, puppet 8 agents will no longer send legacy facts to the server, so those facts cannot be referenced in puppet code, ERB & EPP templates nor hiera configuration. To check for legacy facts in puppet code, we recommend using https://github.com/mmckinst/puppet-lint-legacy_facts-check.
+
+Note the check will only detect legacy facts in puppet code. ERB/EPP templates and hiera configuration must be checked manually.
+
+Example commit to puppet code in [puppetlabs-ntp](https://github.com/puppetlabs/puppetlabs-ntp/commit/c23fbc876062217e3548b47869da8290dbacaea6#diff-b55cd2d4fee4ad88a9e21316ff2015c5579e8ec9bef7bc0fe5253262905fa702).
+
+Example change to ERB template:
+
+```diff
+-<%= $fqdn %>
++<%= $facts.dig("networking","fqdn") %>
+```
+
+Example change to hiera config.yaml:
+
+```diff
+-os/%{osfamily}.yaml
++os/%{facts.os.family}.yaml
+```
+
+It is possible to restore puppet's 7.x behavior by setting `include_legacy_facts=true` in `puppet.conf`.
+
+### Strict Mode
+
+Puppet now defaults `strict_variables=true` and `strict=error`. As a result, puppet code like the following will not compile. This assumes `var` is the name of an undefined variable:
+
+```puppet
+notice($var)
+```
+
+Nor will code that performs coersions like:
+
+```puppet
+notice("1" + 1)
+```
+
+Referencing an undefined variable in a hiera lookup will also fail:
+
+```yaml
+hierarchy:
+  - name: "missing"
+    path: "%{var}.yaml"
+```
+
+However, lookup will continue to work as expected if a fact named `optional` is missing. For example, if the fact is missing, then the lookup will fall through to `common.yaml`:
+
+```yaml
+hierarchy:
+  - name: "overrides"
+    path: "%{facts.optional}.yaml"
+
+  - name: "common"
+    path: "common.yaml"
+```
+
+It is possible to restore puppet's 7.x behavior, by setting `strict=warning` and/or `strict_variables=false` in `puppet.conf`.
+
+### Hiera 3
+
+The `hiera` gem no longer ships in puppet-agent 8 packages. If you have a v3 backend that extends `Hiera::Backend` or a hiera v5 data provider that delegates to hiera v3, then you'll need to [update the backend to hiera v5](https://www.puppet.com/docs/puppet/7/hiera_custom_backends.html#hiera_custom_backends). Alteratively, you can install the `hiera` gem in puppetserver's JRuby and reload puppetserver:
+
+```puppet
+package { 'puppetserver-hiera':
+  ensure   => present,
+  name     => 'hiera',
+  provider => puppetserver_gem
+} 
+~> Service[puppetserver]
+```
+
+And install the `hiera` gem into the agent's ruby so that `puppet lookup` continues to work:
+
+```puppet
+package { 'puppet-hiera':
+  ensure   => present,
+  name     => 'hiera',
+  provider => puppet_gem
+}
+```

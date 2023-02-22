@@ -1,1 +1,1 @@
-Welcome to the puppet wiki!
+[Puppet 8 Compatibility](./Puppet-8-Compatibility)

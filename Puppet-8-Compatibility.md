@@ -14,6 +14,8 @@ bundle exec rake spec
 
 And add it to your Github Action test matrix. For example, Puppet did this for [Ubuntu 22.04](https://github.com/puppetlabs/puppet/blob/6dc216f7213d1d9104f858b71dc28b61500c7a6f/.github/workflows/rspec_tests.yaml#L21) and [Windows](https://github.com/puppetlabs/puppet/blob/6dc216f7213d1d9104f858b71dc28b61500c7a6f/.github/workflows/rspec_tests.yaml#L26).
 
+Note that if you are attempting to do this on Centos 7, the version of gcc shipped with the OS is too old (gcc 4 vs. 6). Follow the instructions at https://linuxize.com/post/how-to-install-gcc-compiler-on-centos-7/, and this will allow you to install Ruby 3.2.
+
 Here are common "gotchas" you may run into during this process:
 
 ### Explicit distinction between positional vs named args

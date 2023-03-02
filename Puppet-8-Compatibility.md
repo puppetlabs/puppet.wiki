@@ -49,6 +49,10 @@ These are now standardized as `Etc::Passwd` and `Etc::Group` respectively.
 
 Example commit: https://github.com/puppetlabs/puppet/commit/dd3df54c190cf017f62c9292ccb3cc5cb21230f1
 
+### SortedSet removed
+
+This was extracted into a separate sorted_set gem. Unless you specifically need Set-type functions, `.uniq.sort` can probably replace this functionality on a regular array.
+
 ### Taint feature removed
 
 The `Kernel#taint` and `Kernel#untaint` methods were removed.

@@ -51,7 +51,7 @@ Example commit: https://github.com/puppetlabs/puppet/commit/dd3df54c190cf017f62c
 
 ### SortedSet removed
 
-This was extracted into a separate sorted_set gem. Unless you specifically need Set-type functions, `.uniq.sort` can probably replace this functionality on a regular array.
+This was extracted into a separate sorted_set gem. Consider using `Set` or perhaps `.uniq.sort` on a plain array.
 
 ### Taint feature removed
 

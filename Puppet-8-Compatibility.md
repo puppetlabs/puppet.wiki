@@ -101,7 +101,7 @@ Here is a list of issues your module may run into during this process and steps 
 
 ### Legacy Facts
 
-By default, puppet 8 agents will no longer send legacy facts to the server, so those facts cannot be referenced in puppet code, ERB & EPP templates nor hiera configuration. To check for legacy facts in puppet code, we recommend using https://github.com/mmckinst/puppet-lint-legacy_facts-check.
+By default, puppet 8 agents will no longer send legacy facts to the server, so those facts cannot be referenced in puppet code, ERB & EPP templates nor hiera configuration. To check for legacy facts in puppet code, we recommend using the [`legacy_facts` puppet-lint plugin](https://github.com/puppetlabs/puppet-lint/blob/main/lib/puppet-lint/plugins/legacy_facts/legacy_facts.rb).
 
 Note the check will only detect legacy facts in puppet code. ERB/EPP templates and hiera configuration must be checked manually.
 

@@ -180,3 +180,23 @@ package { 'puppet-hiera':
   provider => puppet_gem
 }
 ```
+
+### PSON
+
+Puppet 8 will no longer vendor [PSON](https://github.com/puppetlabs/puppet/blob/main/api/docs/pson.md):
+
+> PSON is a variant of JSON that puppet uses for serializing data to transmit across the network or store on disk. Whereas JSON requires that the serialized form is valid unicode (usually UTF-8), PSON is 8-bit ASCII, which allows it to represent arbitrary byte sequences in strings. PSON was forked from upstream [pure JSON v1.1.9](https://github.com/flori/json/tree/v1.1.9/lib/json/pure) and [patches were added](https://github.com/puppetlabs/puppet/commit/3c56705a95c945778674f9792a07b66b879cb48e) to allow binary data.
+
+PSON is implemented in ruby without native extensions, so it's much slower and memory intensive than JSON or MessagePack. And PSON hasn't been updated to keep up with changes made in the upstream pure JSON library. Also if binary data is accidentally added to the catalog, such as trying to manage a Kerberos keytab file, and the catalog contains `Deferred`, `Sensitive`, etc data types, then the agent run will [downgrade to PSON and fail](https://tickets.puppetlabs.com/browse/PUP-10928).
+
+In Puppet 6, we enabled "rich data" support by default between agents and servers. This is what enables `Deferred` functions to be evaluated on the agent. Puppet also supports a `Binary` data type, so there isn't any reason to use PSON anymore. For example, to distribute small binary content, you can use the [`binary_file` function](https://www.puppet.com/docs/puppet/7/lang_data_binary.html).
+
+The PSON gem monkey patches core Ruby classes like `Hash`, `Array`, `String`, etc. This is why it's possible to call `Hash#to_pson`. Note JSON and MessagePack do the same thing with `to_json` and `to_msgpack`, respectively. This means in Puppet 8, the `to_pson` method will not be defined on core Ruby classes.
+
+Puppet extensions like termini, functions, report processors, etc can check if PSON is available by checking the top-level constant: 
+
+```ruby
+defined?(::PSON)
+```
+
+We will be extracting the PSON code into a separate gem and publishing it to rubygems.org. That way you can re-enable PSON support by installing the gem on agents and servers, similar to how Hiera 3 is being handled.

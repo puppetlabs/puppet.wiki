@@ -86,6 +86,8 @@ Puppet 8 vendors OpenSSL 3. To verify your code works as expected, we recommend 
 
 Prior to ruby 3.0, Dir.glob returned filenames in non-deterministic order. In ruby 3.0 and up, the method returns sorted filenames by default. This can lead to subtle changes in behavior when upgrading from ruby 2.7. Though the resulting behavior will be deterministic moving forward.
 
+https://bugs.ruby-lang.org/issues/8709
+
 ## Module Compatibility
 
 If you have a puppet module, then you will want to follow this process to verify it will run on Puppet 8:

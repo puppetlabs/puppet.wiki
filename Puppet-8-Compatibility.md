@@ -82,6 +82,10 @@ Earlier versions of rspec-mocks incorrectly verified expectations when passing p
 
 Puppet 8 vendors OpenSSL 3. To verify your code works as expected, we recommend testing against `ubuntu-22.04` in your github action, since the OS ships with OpenSSL 3. The `windows` github runner for ruby 3.2 also ships with OpenSSL 3:
 
+### Dir.glob is sorted by default
+
+Prior to ruby 3.0, Dir.glob returned filenames in non-deterministic order. In ruby 3.0 and up, the method returns sorted filenames by default. This can lead to subtle changes in behavior when upgrading from ruby 2.7. Though the resulting behavior will be deterministic moving forward.
+
 ## Module Compatibility
 
 If you have a puppet module, then you will want to follow this process to verify it will run on Puppet 8:

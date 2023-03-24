@@ -199,10 +199,10 @@ In Puppet 6, we enabled "rich data" support by default between agents and server
 
 The PSON gem monkey patches core Ruby classes like `Hash`, `Array`, `String`, etc. This is why it's possible to call `Hash#to_pson`. Note JSON and MessagePack do the same thing with `to_json` and `to_msgpack`, respectively. This means in Puppet 8, the `to_pson` method will not be defined on core Ruby classes.
 
-Puppet extensions like termini, functions, report processors, etc can check if PSON is available by checking the top-level constant: 
+Puppet extensions like termini, functions, report processors, etc can check if PSON is enabled by checking the puppet setting:
 
 ```ruby
-defined?(::PSON)
+if Puppet[:preferred_serialization_format] == "pson"
 ```
 
-We will be extracting the PSON code into a separate gem and publishing it to rubygems.org. That way you can re-enable PSON support by installing the gem on agents and servers, similar to how Hiera 3 is being handled.
+We extracted the PSON code into a [separate repo](https://github.com/puppetlabs/puppet-pson) and published the [`puppet-pson` gem](https://rubygems.org/gems/puppet-pson) to rubygems.org. PSON can be re-enabled by installing the gem on agents and servers (similar to how Hiera 3 is being handled) and configuring the `preferred_serialization_format` setting.

@@ -78,6 +78,18 @@ Passing positional arguments to `ERB.new` is no longer allowed, so you'll have t
 
 Earlier versions of rspec-mocks incorrectly verified expectations when passing positional arguments to a method that accepted keyword arguments and vice-versa. Use rspec-* 3.12.2 or later when testing against Ruby 3.2.  Note that the "rspec" gem only has a 3.12.0 version, but has a dependency on rspec-core, rspec-expectations, and rspec-mocks that will use the latest Z of these gems, so you should not need to specify them explicitly unless you already are.
 
+### Rake 13.0.6 or later
+
+Earlier versions of rake called `FileUtils` with an options hash, but it only accept keyword arguments. This resulted in failures like:
+
+```
+ `touch': wrong number of arguments (given 2, expected 1)
+```
+
+A number of issues exist in 13.0.0 and 13.0.5, so use 13.0.6 or greater.
+
+Example commit: https://github.com/puppetlabs/facter/commit/30061cc5bc7694ef0237d1cdf25dc1321849e1f3
+
 ### OpenSSL 3 Compatibility
 
 Puppet 8 vendors OpenSSL 3. To verify your code works as expected, we recommend testing against `ubuntu-22.04` in your github action, since the OS ships with OpenSSL 3. The `windows` github runner for ruby 3.2 also ships with OpenSSL 3:

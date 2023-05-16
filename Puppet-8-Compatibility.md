@@ -155,7 +155,7 @@ Nor will code that performs coersions like:
 notice("1" + 1)
 ```
 
-Referencing an undefined variable in a hiera lookup will also fail:
+In previous versions of Puppet, facts and variables were conflated in Hiera lookups. This meant that many hierarchies reference legacy facts as top-level variables, which is problematic now because referencing an undefined _**variable**_ in a hiera lookup will now fail:
 
 ```yaml
 hierarchy:
@@ -163,7 +163,7 @@ hierarchy:
     path: "%{var}.yaml"
 ```
 
-However, lookup will continue to work as expected if a fact named `optional` is missing. For example, if the fact is missing, then the lookup will fall through to `common.yaml`:
+However, lookup will continue to work as expected for undefined _**facts**_, since that's what allows optional hierarchy levels to exist. For example, if the fact is missing, then the lookup will fall through to `common.yaml`:
 
 ```yaml
 hierarchy:
